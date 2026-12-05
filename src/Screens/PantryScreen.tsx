@@ -18,8 +18,7 @@ export default function PantryScreen(): React.JSX.Element {
 
   const [pantryItems, setPantryItems] = useState<IngredientPantry[]>([]);
   const [isSearchModalVisible, setSearchModalVisible] = useState(false);
-  const [isAddIngredientModalVisible, setIsAddIngredientModalVisible] =
-    useState(false);
+  const [isAddIngredientModalVisible, setIsAddIngredientModalVisible] = useState(false);
 
   // --- Load pantry rows from DB ---
   const loadPantry = async () => {
