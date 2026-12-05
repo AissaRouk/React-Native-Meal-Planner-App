@@ -1,33 +1,21 @@
 // src/Screens/PantryScreen.tsx
 
-import React, {useEffect, useState} from 'react';
-import {View, StyleSheet, FlatList, Text} from 'react-native';
-import {useAppContext} from '../Context/Context';
-import {FloatingButton} from '../Components/FloatingButton';
-import {IngredientComponent} from '../Components/IngredientComponent';
-import {IngredientSearchModal} from '../Components/IngredientSearchModal';
-import {
-  addIngredientPantry,
-  updateIngredientPantry,
-  deleteIngredientPantry,
-} from '../Services/ingredientPantry-db-services';
-import {screensBackgroundColor} from '../Utils/Styiling';
-import {
-  IngredientPantry,
-  IngredientPantryWithoutId,
-  IngredientWithoutId,
-  QuantityType,
-} from '../Types/Types';
+import React, { useEffect, useState } from 'react';
+import { View, StyleSheet, FlatList, Text } from 'react-native';
+import { useAppContext } from '../Context/Context';
+import { FloatingButton } from '../Components/FloatingButton';
+import { IngredientComponent } from '../Components/IngredientComponent';
+import { IngredientSearchModal } from '../Components/IngredientSearchModal';
+import { addIngredientPantry, updateIngredientPantry, deleteIngredientPantry, } from '../Services/ingredientPantry-db-services';
+import { screensBackgroundColor } from '../Utils/Styiling';
+import { IngredientPantry, IngredientPantryWithoutId, IngredientWithoutId, QuantityType, } from '../Types/Types';
 import AddIngredientModal from '../Components/AddIngredientModal';
 import AppHeader from '../Components/AppHeader';
 
 export default function PantryScreen(): React.JSX.Element {
   // --- Context & state ---
-  const {
-    ingredients: allIngredients,
-    addOrUpdateIngredient,
-    getAllIngredientPantries,
-  } = useAppContext();
+  const { ingredients: allIngredients, addOrUpdateIngredient, getAllIngredientPantries, } = useAppContext();
+
   const [pantryItems, setPantryItems] = useState<IngredientPantry[]>([]);
   const [isSearchModalVisible, setSearchModalVisible] = useState(false);
   const [isAddIngredientModalVisible, setIsAddIngredientModalVisible] =
@@ -43,17 +31,13 @@ export default function PantryScreen(): React.JSX.Element {
     }
   };
 
-  useEffect(() => {
-    loadPantry();
-  }, []);
+  useEffect(() => { loadPantry() }, []);
 
   // --- Update one pantry row both in DB and state ---
   const handleUpdate = async (updated: IngredientPantry) => {
     try {
       await updateIngredientPantry(updated);
-      setPantryItems(prev =>
-        prev.map(item => (item.id === updated.id ? updated : item)),
-      );
+      setPantryItems(prev => prev.map(item => (item.id === updated.id ? updated : item)),);
     } catch (e) {
       console.error('Failed to update pantry item:', e);
     }
@@ -70,9 +54,7 @@ export default function PantryScreen(): React.JSX.Element {
   };
 
   // --- Add a pantry row (called from search modal) ---
-  const handleAddIngredientPantry = async (
-    newEntry: IngredientPantryWithoutId,
-  ): Promise<boolean> => {
+  const handleAddIngredientPantry = async (newEntry: IngredientPantryWithoutId,): Promise<boolean> => {
     try {
       await addIngredientPantry(newEntry);
       await loadPantry();
@@ -86,47 +68,30 @@ export default function PantryScreen(): React.JSX.Element {
   // --- Wrapers for selector callbacks ---
   const handleChangeQuantity = (id: string, quantity: number) => {
     const item = pantryItems.find(i => i.id === id);
-    if (item) handleUpdate({...item, quantity});
+    if (item) handleUpdate({ ...item, quantity });
   };
+
   const handleChangeQuantityType = (id: string, quantityType: QuantityType) => {
     const item = pantryItems.find(i => i.id === id);
-    if (item) handleUpdate({...item, quantityType});
+    if (item) handleUpdate({ ...item, quantityType });
   };
+
   const handleRemoveIngredient = (id: string) => {
     handleDelete(id);
   };
 
   // --- Create brand-new ingredient then add to pantry ---
-  const handleCreateIngredient = async (
-    i: IngredientWithoutId,
-  ): Promise<boolean> => {
-    const res = await addOrUpdateIngredient({...i, id: ''});
+  const handleCreateIngredient = async (i: IngredientWithoutId,): Promise<boolean> => {
+    const res = await addOrUpdateIngredient({ ...i, id: '' });
     if (!res || res == '') return false;
-    return handleAddIngredientPantry({
-      ingredientId: res,
-      quantity: 1,
-      quantityType: QuantityType.UNIT,
-    });
+    return handleAddIngredientPantry({ ingredientId: res, quantity: 1, quantityType: QuantityType.UNIT, });
   };
 
   // --- Render each pantry row via IngredientComponent ---
-  const renderItem = ({
-    item,
-    index,
-  }: {
-    item: IngredientPantry;
-    index: number;
-  }) => (
-    <IngredientComponent
-      ingredients={allIngredients}
-      id={item.ingredientId}
-      quantity={item.quantity}
-      quantityType={item.quantityType}
-      number={index}
-      setQuantity={q => handleChangeQuantity(item.id, q)}
-      setQuantityType={qt => handleChangeQuantityType(item.id, qt)}
-      onDelete={() => handleDelete(item.id)}
-    />
+  const renderItem = ({ item, index, }: { item: IngredientPantry; index: number; }) => (
+    <IngredientComponent ingredients={allIngredients} id={item.ingredientId} quantity={item.quantity} quantityType={item.quantityType}
+      number={index} setQuantity={q => handleChangeQuantity(item.id, q)} setQuantityType={qt => handleChangeQuantityType(item.id, qt)}
+      onDelete={() => handleDelete(item.id)} />
   );
 
   return (
@@ -136,54 +101,22 @@ export default function PantryScreen(): React.JSX.Element {
       {/* Empty-state */}
       {pantryItems.length === 0 ? (
         <Text style={styles.emptyText}>Your pantry is empty.</Text>
-      ) : (
-        <FlatList
-          data={pantryItems}
-          keyExtractor={item => item.id.toString()}
-          renderItem={renderItem}
-          contentContainerStyle={styles.list}
-        />
-      )}
+      ) : (<FlatList data={pantryItems} keyExtractor={item => item.id.toString()} renderItem={renderItem} contentContainerStyle={styles.list} />)}
 
       {/* “+” to open search modal */}
-      <FloatingButton
-        iconName="add"
-        iconSize={28}
-        iconColor="white"
-        onPress={() => setSearchModalVisible(true)}
-      />
+      <FloatingButton iconName="add" iconSize={28} iconColor="white" onPress={() => setSearchModalVisible(true)} />
 
       {/* Modal ­– search existing ingredients */}
-      <IngredientSearchModal
-        visible={isSearchModalVisible}
-        onClose={() => setSearchModalVisible(false)}
-        onAddIngredient={ing =>
-          handleAddIngredientPantry({
-            ingredientId: ing.id,
-            quantity: ing.quantity,
-            quantityType: ing.quantityType,
-          })
-        }
-        onChangeQuantity={handleChangeQuantity}
-        onChangeQuantityType={(id, type) =>
-          handleChangeQuantityType(id, type as QuantityType)
-        }
-        onRemoveIngredient={handleRemoveIngredient}
+      <IngredientSearchModal visible={isSearchModalVisible} onClose={() => setSearchModalVisible(false)}
+        onAddIngredient={ing => handleAddIngredientPantry({ ingredientId: ing.id, quantity: ing.quantity, quantityType: ing.quantityType, })}
+        onChangeQuantity={handleChangeQuantity} onChangeQuantityType={(id, type) => handleChangeQuantityType(id, type as QuantityType)}
+        onRemoveIngredient={handleRemoveIngredient} onOpenAddIngredientModal={() => setIsAddIngredientModalVisible(true)}
         // pass pantryItems in selector’s expected shape
-        selectedIngredients={pantryItems.map(p => ({
-          id: p.ingredientId,
-          quantity: p.quantity,
-          quantityType: p.quantityType,
-        }))}
-        onOpenAddIngredientModal={() => setIsAddIngredientModalVisible(true)}
+        selectedIngredients={pantryItems.map(p => ({ id: p.ingredientId, quantity: p.quantity, quantityType: p.quantityType, }))}
       />
 
       {/* Modal ­– add brand-new ingredient */}
-      <AddIngredientModal
-        visible={isAddIngredientModalVisible}
-        onSubmit={handleCreateIngredient}
-        onClose={() => setIsAddIngredientModalVisible(false)}
-      />
+      <AddIngredientModal visible={isAddIngredientModalVisible} onSubmit={handleCreateIngredient} onClose={() => setIsAddIngredientModalVisible(false)} />
     </View>
   );
 }
