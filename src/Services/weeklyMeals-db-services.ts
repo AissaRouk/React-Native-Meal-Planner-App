@@ -1,24 +1,6 @@
-import { auth } from '../Screens/MainScreen';
-import {
-  DaysOfWeek,
-  MealType,
-  QuantityType,
-  WeeklyEntryType,
-  WeeklyMeal,
-  WeeklyMealWithoutId,
-} from '../Types/Types';
+import { DaysOfWeek, MealType, QuantityType, WeeklyEntryType, WeeklyMeal, WeeklyMealWithoutId, } from '../Types/Types';
 import { TABLE_WEEKLY_MEALS } from './db-services';
-import {
-  collection,
-  query,
-  getDocs,
-  getFirestore,
-  setDoc,
-  doc,
-  deleteDoc,
-  where,
-  updateDoc,
-} from '@react-native-firebase/firestore';
+import { collection, query, getDocs, getFirestore, setDoc, doc, deleteDoc, where, updateDoc, } from '@react-native-firebase/firestore';
 
 // Fields for the WeeklyMeals table
 export const WEEKLY_MEALS_ID = 'id';
@@ -79,15 +61,12 @@ export async function addWeeklyMealDb(input: AddWeeklyMealInput): Promise<string
   return ref.id;
 }
 
-export const getWeeklyMealsDb: () => Promise<WeeklyMeal[]> = async () => {
+export const getWeeklyMealsDb: (userId: string) => Promise<WeeklyMeal[]> = async (userId) => {
   try {
     const weeklyMeals: WeeklyMeal[] = [];
     // Firebase Implementation
     // Get all documetns where userId matches
-    const weeklyMealsQuery = query(
-      weeklyMealCollection,
-      where('userId', '==', auth.currentUser?.uid),
-    ); // TODO: replace with actual userId
+    const weeklyMealsQuery = query(weeklyMealCollection, where('userId', '==', userId),);
     const querySnapshot = await getDocs(weeklyMealsQuery);
     querySnapshot.forEach((doc: { data: () => WeeklyMealWithoutId; id: any }) => {
       const data = doc.data() as WeeklyMealWithoutId;
@@ -97,10 +76,7 @@ export const getWeeklyMealsDb: () => Promise<WeeklyMeal[]> = async () => {
       };
       weeklyMeals.push(wMeal);
     });
-    console.log(
-      'getWeeklyMeals Firebase -> WeeklyMeals fetched successfully:',
-      weeklyMeals,
-    );
+    console.log('getWeeklyMeals Firebase -> WeeklyMeals fetched successfully:', weeklyMeals,);
 
     return weeklyMeals;
   } catch (error) {
@@ -109,22 +85,14 @@ export const getWeeklyMealsDb: () => Promise<WeeklyMeal[]> = async () => {
   }
 };
 
-export const getWeeklyMealsByDayAndMealTypeDb: (dayOfWeek: DaysOfWeek, mealType: MealType) => Promise<WeeklyMeal[]> = async (dayOfWeek, mealType) => {
+export const getWeeklyMealsByDayAndMealTypeDb: (dayOfWeek: DaysOfWeek, mealType: MealType, userId: string) => Promise<WeeklyMeal[]> = async (dayOfWeek, mealType, userId) => {
   try {
     const weeklyMeals: WeeklyMeal[] = [];
-    const weeklyMealsQuery = query(
-      weeklyMealCollection,
-      where(WEEKLY_MEALS_DAY, '==', dayOfWeek),
-      where(WEEKLY_MEALS_MEAL_TYPE, '==', mealType),
-      where('userId', '==', auth.currentUser?.uid), // TODO: replace with actual userId
-    );
+    const weeklyMealsQuery = query(weeklyMealCollection, where(WEEKLY_MEALS_DAY, '==', dayOfWeek), where(WEEKLY_MEALS_MEAL_TYPE, '==', mealType), where('userId', '==', userId),); // TODO: replace with actual userId
     const querySnapshot = await getDocs(weeklyMealsQuery);
     querySnapshot.forEach((doc: { data: () => WeeklyMealWithoutId; id: any }) => {
       const data = doc.data() as WeeklyMealWithoutId;
-      weeklyMeals.push({
-        id: doc.id,
-        ...data,
-      });
+      weeklyMeals.push({ id: doc.id, ...data, });
     });
     console.log('getWeeklyMealsByDayAndMealTypeDb -> WeeklyMeals fetched successfully:', JSON.stringify(weeklyMeals, null, 2));
     return weeklyMeals;

@@ -96,6 +96,7 @@ export default function GroceryListScreen(): React.ReactElement {
   const [isLoading, setIsLoading] = useState(false);
 
   const loadGroceryList = useCallback(async () => {
+    if (!userId) return;
     setIsLoading(true);
     try {
       const allWeekly: WeeklyMeal[] = await getAllUserWeeklyMealsDb(userId);
@@ -165,7 +166,7 @@ export default function GroceryListScreen(): React.ReactElement {
     } finally {
       setIsLoading(false);
     }
-  }, [ingredients, getIngredientsOfRecipe, getAllIngredientPantriesDb, getAllGroceryBought, getAllUserWeeklyMealsDb,]);
+  }, [ingredients, getIngredientsOfRecipe, getAllIngredientPantriesDb, getAllGroceryBought, getAllUserWeeklyMealsDb, userId]);
 
   useEffect(() => {
     loadGroceryList();

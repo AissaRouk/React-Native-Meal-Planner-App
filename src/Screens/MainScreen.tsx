@@ -48,11 +48,12 @@ export default function MainScreen(): React.JSX.Element {
 
   const {
     setIngredients, getRecipeById, setRecipes, deleteWeeklyMeal, getWeeklyMealsByDayAndMealType,
-    addIngredient, getUserRecipes } = useAppContext();
+    addIngredient, getUserRecipes, userId } = useAppContext();
+
   const navigation = useNavigation();
 
-  const fetchWeeklyMeals = async (dayOfWeek: DaysOfWeek, mealType: MealType,) => {
-    return await getWeeklyMealsByDayAndMealType(dayOfWeek, mealType)
+  const fetchWeeklyMeals = async (dayOfWeek: DaysOfWeek, mealType: MealType, userId: string) => {
+    return await getWeeklyMealsByDayAndMealType(dayOfWeek, mealType, userId)
   };
 
   const fetchRecipes = async () => {
@@ -107,7 +108,6 @@ export default function MainScreen(): React.JSX.Element {
     const asyncFunctions = async () => {
       const fetchedIngredients: Ingredient[] = await getAllIngredients();
       setIngredients(fetchedIngredients);
-      const userId = auth.currentUser?.uid;
       if (!userId) throw new Error('No user ID found in auth context');
       const fetchedRecipes = await getUserRecipes(userId);
       setRecipes(fetchedRecipes);
@@ -127,7 +127,8 @@ export default function MainScreen(): React.JSX.Element {
       const fetchData = async () => {
         try {
           setIsWeeklyMealsLoading(true);
-          const fetchedWeeklyMeals: WeeklyMeal[] = await fetchWeeklyMeals(selectedDay, selectedMeal,);
+          if (!userId) return;
+          const fetchedWeeklyMeals: WeeklyMeal[] = await fetchWeeklyMeals(selectedDay, selectedMeal, userId);
           LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
           setWeeklyMeals(fetchedWeeklyMeals);
         } catch (error) {

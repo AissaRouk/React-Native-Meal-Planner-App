@@ -18,8 +18,7 @@ import { addWeeklyMealDb } from '../Services/weeklyMeals-db-services'; // Import
 
 // Define the shape of the entire context, including methods and state values.
 type ContextProps = {
-  userId: string;
-  setUserId: React.Dispatch<React.SetStateAction<string>>;
+  userId: string | null;
   ingredients: Ingredient[];
   setIngredients: React.Dispatch<React.SetStateAction<Ingredient[]>>;
 
@@ -54,7 +53,7 @@ type ContextProps = {
 
   deleteWeeklyMeal: (id: string) => Promise<boolean>;
 
-  getWeeklyMealsByDayAndMealType: (dayOfWeek: DaysOfWeek, mealType: MealType) => Promise<WeeklyMeal[]>;
+  getWeeklyMealsByDayAndMealType: (dayOfWeek: DaysOfWeek, mealType: MealType, userId: string) => Promise<WeeklyMeal[]>;
 
   getAllIngredientPantries: () => Promise<IngredientPantry[]>;
 
@@ -68,13 +67,13 @@ type ContextProps = {
 };
 
 type AppProviderProps = {
+  userId: string | null;
   children: React.ReactNode;
 };
 
 // Create the actual context with default values (no-ops).
 const AppContext = React.createContext<ContextProps>({
-  userId: '',
-  setUserId: () => { },
+  userId: null,
   ingredients: [],
   setIngredients: () => Promise.resolve(),
   addOrUpdateIngredient: async () => '-1',
@@ -104,10 +103,9 @@ const AppContext = React.createContext<ContextProps>({
   addWeeklyMeal: async () => '', // Add default implementation
 });
 
-export const AppProvider = ({ children }: AppProviderProps) => {
+export const AppProvider = ({ userId, children }: AppProviderProps) => {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
-  const [userId, setUserId] = useState<string>('');
 
   const addOrUpdateIngredient = async (newIngredient: Ingredient): Promise<string> => {
     const existingIndex = ingredients.findIndex(i => i.id === newIngredient.id);
@@ -330,8 +328,8 @@ export const AppProvider = ({ children }: AppProviderProps) => {
     return await getRecipeByIdDb(id);
   };
 
-  const getWeeklyMealsByDayAndMealType = async (dayOfWeek: DaysOfWeek, mealType: MealType): Promise<WeeklyMeal[]> => {
-    return getWeeklyMealsByDayAndMealTypeDb(dayOfWeek, mealType);
+  const getWeeklyMealsByDayAndMealType = async (dayOfWeek: DaysOfWeek, mealType: MealType, userId: string): Promise<WeeklyMeal[]> => {
+    return getWeeklyMealsByDayAndMealTypeDb(dayOfWeek, mealType, userId);
   };
 
   const deleteWeeklyMeal = async (id: string): Promise<boolean> => {
@@ -362,7 +360,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
 
   return (
     <AppContext.Provider value={{
-      userId, setUserId, ingredients, setIngredients, addOrUpdateIngredient, addIngredient, recipes, setRecipes, addOrUpdateRecipe, addRecipeIngredient, addRecipeIngredientMultiple,
+      userId, ingredients, setIngredients, addOrUpdateIngredient, addIngredient, recipes, setRecipes, addOrUpdateRecipe, addRecipeIngredient, addRecipeIngredientMultiple,
       getIngredientsOfRecipe, updateRecipeIngredient, deleteRecipeIngredient, getRecipeById, getAllRecipes, getUserRecipes, deleteWeeklyMeal, getWeeklyMealsByDayAndMealType,
       getAllIngredientPantries, getAllGroceryBought, addGroceryBought, removeGroceryBought, addWeeklyMeal, deleteRecipe,
     }}>

@@ -42,7 +42,7 @@ export default function App() {
   if (initializing) return null;
 
   return (
-    <AppProvider>
+    <AppProvider key={user?.uid ?? 'signed-out'} userId={user?.uid ?? null}>
       <NavigationContainer>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           {user ? (
