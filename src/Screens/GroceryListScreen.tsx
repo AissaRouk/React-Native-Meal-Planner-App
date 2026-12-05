@@ -34,55 +34,38 @@ const preferredUnits: QuantityType[][] = [
   [QuantityType.MILLILITER, QuantityType.LITER],
 ];
 
-function unifyQuantities(items: GroceryItem[]): GroceryItem[] {
-  const grouped: Record<string, GroceryItem[]> = {};
+const quantityLabels: Record<QuantityType, [singular: string, plural: string]> = {
+  [QuantityType.TEASPOON]: ['teaspoon', 'teaspoons'],
+  [QuantityType.TABLESPOON]: ['tablespoon', 'tablespoons'],
+  [QuantityType.CUP]: ['cup', 'cups'],
+  [QuantityType.GRAM]: ['gram', 'grams'],
+  [QuantityType.KILOGRAM]: ['kilogram', 'kilograms'],
+  [QuantityType.MILLILITER]: ['milliliter', 'milliliters'],
+  [QuantityType.LITER]: ['liter', 'liters'],
+  [QuantityType.UNIT]: ['unit', 'units'],
+};
 
-  for (const item of items) {
-    const key = item.ingredientId;
-    if (!grouped[key]) grouped[key] = [];
-    grouped[key].push(item);
-  }
+function formatGroceryQuantity(quantity: number, baseUnit: QuantityType) {
+  const group = preferredUnits.find(units => units[0] === baseUnit);
+  let displayUnit = baseUnit;
 
-  const unified: GroceryItem[] = [];
+  for (const unit of group ?? []) {
+    const minimumToDisplay =
+      unit === QuantityType.CUP
+        ? 8 * conversionFactors[QuantityType.TABLESPOON]
+        : conversionFactors[unit];
 
-  for (const ingId in grouped) {
-    const items = grouped[ingId];
-    const first = items[0];
-
-    const unitGroup = preferredUnits.find(group =>
-      group.includes(first.quantityType),
-    );
-
-    if (!unitGroup) {
-      const total = items.reduce((acc, i) => acc + i.toBuy, 0);
-      unified.push({ ...first, toBuy: total });
-      continue;
+    if (quantity >= minimumToDisplay) {
+      displayUnit = unit;
     }
-
-    const toBase = (qty: number, from: QuantityType) =>
-      qty * (conversionFactors[from] || 1);
-
-    const fromBase = (qty: number, to: QuantityType) =>
-      qty / (conversionFactors[to] || 1);
-
-    const totalBase = items.reduce(
-      (acc, i) => acc + toBase(i.toBuy, i.quantityType),
-      0,
-    );
-
-    // Use the largest unit from the group
-    const targetUnit = unitGroup[unitGroup.length - 1];
-    const finalQuantity = fromBase(totalBase, targetUnit);
-
-    unified.push({
-      ingredientId: ingId,
-      name: first.name,
-      toBuy: finalQuantity,
-      quantityType: targetUnit,
-    });
   }
 
-  return unified;
+  const displayQuantity = Number(
+    (quantity / conversionFactors[displayUnit]).toFixed(2),
+  );
+  const [singular, plural] = quantityLabels[displayUnit];
+
+  return `${displayQuantity} ${displayQuantity === 1 ? singular : plural}`;
 }
 
 export default function GroceryListScreen(): React.ReactElement {
@@ -130,31 +113,42 @@ export default function GroceryListScreen(): React.ReactElement {
       }
 
       const pantry = await getAllIngredientPantriesDb();
-      const pantryLookup: Record<string, number> = {};
-      pantry.forEach(p => (pantryLookup[p.ingredientId] = p.quantity));
+
+      const baseUnitFor = (unit: QuantityType) => preferredUnits.find(group => group.includes(unit))?.[0] ?? unit;
+      const stock = new Map<string, number>();
+      const demand = new Map<string, GroceryItem>();
+      const ingredientsById = new Map(ingredients.map(item => [item.id, item]));
+
+      for (const item of pantry) {
+        const unit = baseUnitFor(item.quantityType);
+        const key = `${item.ingredientId}|${unit}`;
+        const quantity = item.quantity * conversionFactors[item.quantityType];
+
+        stock.set(key, (stock.get(key) ?? 0) + quantity);
+      }
 
       const tempList: GroceryItem[] = [];
 
-      for (const key in neededMap) {
-        const needed = neededMap[key];
-        const have = pantryLookup[needed.ingredientId] || 0;
-        const toBuy = Math.max(0, needed.quantity - have);
+      for (const needed of Object.values(neededMap)) {
+        const ingredient = ingredientsById.get(needed.ingredientId);
+        if (!ingredient) continue;
 
-        if (toBuy > 0) {
-          const ing = ingredients.find(i => i.id === needed.ingredientId);
-          if (ing) {
-            tempList.push({
-              ingredientId: needed.ingredientId,
-              name: ing.name,
-              toBuy,
-              quantityType: needed.quantityType,
-            });
-          }
-        }
+        const unit = baseUnitFor(needed.quantityType);
+        const key = `${needed.ingredientId}|${unit}`;
+        const quantity = needed.quantity * conversionFactors[needed.quantityType];
+
+        demand.set(key, {
+          ingredientId: needed.ingredientId,
+          name: ingredient.name,
+          quantityType: unit,
+          toBuy: (demand.get(key)?.toBuy ?? 0) + quantity,
+        });
       }
 
-      const mergedList = unifyQuantities(tempList);
-      mergedList.sort((a, b) => a.name.localeCompare(b.name));
+      const mergedList = Array.from(demand, ([key, item]) => ({
+        ...item,
+        toBuy: item.toBuy - (stock.get(key) ?? 0),
+      })).filter(item => item.toBuy > 0);
 
       setGroceryList(mergedList);
       setLastUpdated(new Date());
@@ -168,9 +162,7 @@ export default function GroceryListScreen(): React.ReactElement {
     }
   }, [ingredients, getIngredientsOfRecipe, getAllIngredientPantriesDb, getAllGroceryBought, getAllUserWeeklyMealsDb, userId]);
 
-  useEffect(() => {
-    loadGroceryList();
-  }, [loadGroceryList]);
+  useEffect(() => { loadGroceryList() }, [loadGroceryList]);
 
   const toggleBought = async (id: string) => {
     if (boughtIds.has(id)) {
@@ -195,7 +187,7 @@ export default function GroceryListScreen(): React.ReactElement {
         <Text style={styles.name}>{item.name}</Text>
       </View>
       <Text style={styles.qty}>
-        {item.toBuy.toFixed(2)} {item.quantityType}
+        {formatGroceryQuantity(item.toBuy, item.quantityType)}
       </Text>
     </View>
   );
@@ -205,19 +197,14 @@ export default function GroceryListScreen(): React.ReactElement {
 
   return (
     <View style={styles.container}>
-      <AppHeader
-        title="Grocery List"
+      <AppHeader title="Grocery List"
         rightComponent={
           <TouchableOpacity onPress={loadGroceryList} style={{ backgroundColor: orangeBackgroundColor, borderRadius: modalBorderRadius, padding: 10, }}>
             <Icon name="refresh" size={20} color="white" />
           </TouchableOpacity>
         }
       />
-      {lastUpdated && (
-        <Text style={styles.updatedText}>
-          Updated: {lastUpdated.toLocaleTimeString()}
-        </Text>
-      )}
+      {lastUpdated && (<Text style={styles.updatedText}>Updated: {lastUpdated.toLocaleTimeString()}</Text>)}
       <View style={{ flex: 1 }}>
         <FlatList data={toBuyList} keyExtractor={item => item.ingredientId} refreshing={isLoading} onRefresh={loadGroceryList} renderItem={renderToBuyItem}
           ListEmptyComponent={<Text style={styles.empty}>Nothing to buy 🎉</Text>} contentContainerStyle={toBuyList.length === 0 && styles.emptyContainer} />
