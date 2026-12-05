@@ -7,7 +7,6 @@ import AddRecipeModal from '../Components/AddRecipeModal';
 import { useAppContext } from '../Context/Context';
 import MealsHeader from '../Components/MealsHeader';
 import { screensBackgroundColor } from '../Utils/Styiling';
-import { FloatingButton } from '../Components/FloatingButton';
 import { PlanMealModal } from '../Components/PlanMealModal';
 import { RecipeOptionsModal } from '../Components/RecipeOptionsModal';
 import { handleNavigate, handleOnSubmitAddIngredient } from '../Utils/utils';
@@ -19,6 +18,7 @@ import PlannedIngredientCard from '../Components/PlannedIngredientCard';
 import { IngredientOptionsModal } from '../Components/PlannedIngredeintOptionsModal';
 import AddIngredientModal from '../Components/AddIngredientModal';
 import { FadeInView } from '../Utils/AnimatedComposable';
+import FabSpeedDial from '../Components/FabSpeedDial';
 
 export const auth = getAuth();
 
@@ -174,7 +174,6 @@ export default function MainScreen(): React.JSX.Element {
           <>
             <FadeInView key={`${selectedDay}-${selectedMeal}`}>
               <View style={{ marginTop: 12 }}>
-                <Text style={{ fontWeight: '700', marginBottom: 6 }}>Planned Recipes</Text>
                 {currentWeeklyMealsRecipes.map((recipe, index) => (
                   <RecipeCard key={index} recipe={recipe} onPress={() => handleNavigate({ screen: 'Recipe', params: { recipe: recipe } }, navigation,)}
                     onLongPress={() => { setSelectedRecipe(recipe); setRecipeOptionsVisibility(true); }} />
@@ -190,22 +189,26 @@ export default function MainScreen(): React.JSX.Element {
       </ScrollView>
 
       {/* Floating actions — duplicated inline styles for independent positioning. */}
-      <>
-        <FloatingButton iconName="add" iconSize={32} iconColor="white" onPress={() => setVisible(true)} />
-
-        {/* Opens planner quickly from the main screen. */}
-        <FloatingButton iconName="calendar-outline" iconSize={32} iconColor="white" onPress={() => setPlanMealModalVisible(true)}
-          containerStyle={styles.planModalFloatingButton}
-        />
-        {/* Quick access to Pantry. */}
-        <FloatingButton iconName="basket-outline" iconSize={32} iconColor="white"
-          onPress={() => handleNavigate({ screen: 'Pantry' }, navigation)} containerStyle={styles.pantryFloatingButton}
-        />
-        {/* Opens Grocery List — CHECK route name spelling in navigator. */}
-        <FloatingButton iconName="cart-outline" iconSize={32} iconColor="white"
-          onPress={() => handleNavigate({ screen: 'GroceyList' }, navigation)} containerStyle={styles.groceryFloatingButton}
-        />
-      </>
+      <FabSpeedDial
+        actions={[
+          {
+            iconName: 'add',
+            onPress: () => setVisible(true)
+          },
+          {
+            iconName: 'calendar-outline',
+            onPress: () => setPlanMealModalVisible(true),
+          },
+          {
+            iconName: 'basket-outline',
+            onPress: () => handleNavigate({ screen: 'Pantry' }, navigation),
+          },
+          {
+            iconName: 'cart-outline',
+            onPress: () => handleNavigate({ screen: 'GroceyList' }, navigation),
+          }
+        ]}
+      />
 
       {/* Modals — mounted here so they can cover the whole screen. */}
       <>

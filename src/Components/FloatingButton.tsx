@@ -9,6 +9,7 @@ type IoniconName = React.ComponentProps<typeof Icon>['name'];
 
 type FloatingButtonProps = {
   onPress: () => void;
+  onPressOut?: () => void;
   iconName: IoniconName;
   iconColor?: string;
   iconSize?: number;
@@ -22,9 +23,9 @@ type FloatingButtonProps = {
  * By default, it sits in the bottom‐right corner (absolute), but you can override via `containerStyle`.
  * Use `iconName`, `iconSize`, and `iconColor` to choose which icon appears.
  */
-export const FloatingButton: React.FC<FloatingButtonProps> = ({ onPress, iconName, iconColor = 'white', iconSize = 28, containerStyle, iconContainerStyle, }) => {
+export const FloatingButton: React.FC<FloatingButtonProps> = ({ onPress, onPressOut, iconName, iconColor = 'white', iconSize = 28, containerStyle, iconContainerStyle }) => {
   return (
-    <TouchableOpacity activeOpacity={0.7} onPress={onPress} style={containerStyle || styles.defaultContainer}>
+    <TouchableOpacity activeOpacity={0.7} onPress={onPress} style={containerStyle || styles.defaultContainer} onPressOut={onPressOut}>
       <Icon name={iconName} size={iconSize} color={iconColor} style={iconContainerStyle} />
     </TouchableOpacity>
   );
