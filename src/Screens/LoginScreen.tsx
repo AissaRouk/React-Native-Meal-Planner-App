@@ -41,7 +41,7 @@ export default function LoginScreen(): React.ReactElement {
 
         <Text style={genericStyles.nameBold}>Password</Text>
         <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="••••••••"
-          secureTextEntry />
+          secureTextEntry onSubmitEditing={handleLogin} />
 
         <TouchableOpacity style={styles.button} onPress={handleLogin}>
           <Text style={styles.buttonText}>Sign In</Text>
