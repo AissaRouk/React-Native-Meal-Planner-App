@@ -10,10 +10,7 @@ import {
 import { genericStyles } from '../Utils/Styiling';
 import { useNavigation } from '@react-navigation/native';
 import { getAuth, signInWithEmailAndPassword } from '@react-native-firebase/auth';
-
-// Make sure these match the names you registered in App.tsx
-const MainScreenName = 'MainScreen';
-const RegisterScreenName = 'RegisterScreen';
+import { RegisterScreenName } from '../../App';
 
 export default function LoginScreen(): React.ReactElement {
   const navigation = useNavigation();
